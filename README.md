@@ -1,17 +1,11 @@
 # Security Projects
 
-I use this repository to document hands-on cybersecurity labs and how I test the controls I build. Each write-up covers the risk, the setup, what I observed, and what the evidence does and does not prove.
+I use this repository to document hands-on cybersecurity labs. Each write-up shows the control I built, how I tested it, and the evidence I collected in an isolated lab with synthetic data. I review screenshots before including them in the repository.
 
 ## Projects
 
-### Active Directory IAM: Joiner, Mover, Leaver
+| Project | Status | What I tested |
+| --- | --- | --- |
+| [Active Directory Joiner, Mover, Leaver](iam/active-directory-jml/README.md) | Completed | Department access through AD security groups, removal of old access after an internal transfer, and blocking a fresh sign-in after offboarding |
 
-**Status: Planned** · **Folder:** `iam/`
-
-This VMware lab will use a Windows Server domain controller, a Windows client, and fictional user accounts to test how access changes when someone joins, transfers, or leaves. The main question: **After a transfer, can the employee still read their old team’s files?**
-
-The test will compare access to both teams’ file shares before and after the role change, then compare the results with Windows audit events. The write-up will distinguish expected outcomes from observed results.
-
-## Lab scope
-
-All exercises use isolated lab environments and synthetic data. Only reviewed screenshots and written evidence summaries belong in this repository.
+The [IAM lab setup guide](iam/IAM-Lab-Setup.md) covers the VMware, Active Directory, SMB, and audit policy setup.
