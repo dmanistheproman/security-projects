@@ -1,5 +1,35 @@
 # Active Directory access review and remediation
 
+I reviewed 25 synthetic employee accounts in Active Directory against the approved roster for **30 November 2026**. The first run found two exceptions. A Finance employee retained IT Support membership, and an Operations contractor’s account was still enabled after her contract ended. **The retest covered the same 100 checks and reported zero exceptions.**
+
+## How I tested the control
+
+On DC01, I ran a read-only PowerShell review of the five department OUs under `IAM-Lab\Employees`. The script first reconciles the AD account list with the roster. It then compares each employee’s department, enabled status and direct membership in the two groups `GG-Finance` and `GG-IT-Support`. I used the same review date for the before and after runs so the contractor’s eligibility was assessed on the same basis. [Approved roster](approved-access.csv) · [Review script](Review-Access.ps1)
+
+## Findings and retest
+
+| Account | Approved state and reason | Initial finding | Verified on retest |
+| --- | --- | --- | --- |
+| Jia Ho (`lab.finance.001`) | Active Finance employee approved for `GG-Finance` only. | `GG-IT-Support` membership was `True` (expected `False`). | IT Support membership was `False`. Finance membership and the account’s enabled flag both remained `True`. |
+| Hana Goh (`lab.operations.005`) | Operations contractor whose last approved day was 27 November 2026. Her account should be disabled by the review date. | `Enabled` was `True` (expected `False`). | `Enabled` was `False`. The account remained in the review population and had neither department group. |
+
+### Initial evidence
+
+The first run reported **25 accounts, 100 checks, 2 exceptions**. A typo in the first command to display the report (`expectations.csv`) caused the red file error. The next command opened `before\exceptions.csv` and displayed both findings.
+
+![Initial PowerShell review showing the two exceptions for Jia’s IT Support membership and Hana’s enabled account](Screenshots/ReviewAccessInitial.png)
+
+### Retest evidence
+
+The upper rows redisplay the **before** report. The new run is the command targeting `.\after`. It reported **25 accounts, 100 checks, 0 exceptions**. The eight rows from `after\review.csv` show all four checks matched for each affected account.
+
+![Retest showing zero exceptions and eight matching checks across the two affected accounts](Screenshots/ReviewAccessAfter.png)
+
+The screenshots establish the directory state at each review. The project folder contains the screenshots, roster and script. The raw report exports and a dated approval or change log are absent, so the operator, approval and exact change times cannot be verified from these files. Effective share access and sign-in behaviour were outside this test.
+
+<details>
+<summary>Reproduce the lab using the five-part walkthrough</summary>
+
 Review the 25 synthetic employees under `IAM-Lab\Employees` on DC01. The mock business owner approved two employees for active access, staged 22 accounts for future hires, and recorded the last day of one contractor. Compare that decision with AD, investigate the exceptions, and retain evidence of the retest.
 
 **Start here if you already ran the employee generator.** Use the accounts in their existing department OUs. Alex and both share groups stay in the parent `IAM-Lab` OU. This lab runs on DC01 and needs no sign-ins on CL01.
@@ -82,3 +112,5 @@ Import-Csv .\after\review.csv | Where-Object Account -in 'lab.finance.001','lab.
 With both findings resolved and the rest of the roster matching, expect **100 checks and zero exceptions**. Confirm Jia retained Finance access and Hana is disabled. A zero-finding run produces a header-only `exceptions.csv` and a full `review.csv`. Keep both from each run alongside the decision log. Record open findings and actual counts in your portfolio when you have run the lab.
 
 [Microsoft Get-ADUser reference](https://learn.microsoft.com/en-us/powershell/module/activedirectory/get-aduser) · [Microsoft Get-ADGroupMember reference](https://learn.microsoft.com/en-us/powershell/module/activedirectory/get-adgroupmember)
+
+</details>
