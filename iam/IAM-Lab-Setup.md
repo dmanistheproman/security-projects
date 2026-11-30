@@ -66,3 +66,7 @@ Use new Explorer windows after signing in and open the test file, not just the f
 ## Stop point
 
 You’re done with v1 once all five checks are observed and you can explain which control each piece of evidence supports. Keep the scope clear: this tests fresh domain sign-ins and two mock shares, not termination of existing sessions or offboarding across other apps. Add Wazuh or PowerShell automation only after the manual workflow works.
+
+## Continue with the generated employees
+
+After the original Alex exercise, expand **IAM-Lab → Employees** to find the five department OUs. The [employee generator](New-LabEmployees.ps1) previews the default 25 accounts and creates them when run with `-Apply` on DC01. Accounts begin disabled with no department group memberships. If you have already generated them, go directly to the [access-review walkthrough](ad-access-review/README.md). Its setup table identifies which three employees to enable for the exercise.

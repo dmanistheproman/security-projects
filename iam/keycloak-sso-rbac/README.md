@@ -49,9 +49,11 @@ docker logs --tail 25 iam-keycloak
 
 ## 3. Define roles, users, and the ID token claim
 
+Reuse two identities from the AD roster as **local Keycloak users**. This host-only realm has its own credentials. Give each user a separate Keycloak password. Ryan is the employee who attempts approval and Jia is the designated approver for this mock request. Her approval authority comes from the explicit `approval-app` client-role assignment.
+
 1. Under **Clients → approval-app → Roles → Create role**, create `employee` and `approver` as two distinct client roles.
-2. Open **Users → Create new user**. Create `lab.employee` and `lab.approver` one at a time. For each, enter a fictional first name, last name, and email such as `employee@example.test` or `approver@example.test`. Open **Credentials → Set password**, choose a lab-only password, turn **Temporary** off, and save.
-3. For each user, open **Role mapping → Assign role** and select **client roles**. Search for the exact role under `approval-app`. Assign only `employee` to `lab.employee` and only `approver` to `lab.approver`. Confirm the client name next to each role.
+2. Open **Users → Create new user**. Create `lab.itsupport.001` and `lab.finance.001` one at a time. Use Ryan Goh (`lab.itsupport.001@example.test`) and Jia Ho (`lab.finance.001@example.test`), respectively. Open **Credentials → Set password**, choose a lab-only password, turn **Temporary** off, and save.
+3. For each user, open **Role mapping → Assign role** and select **client roles**. Search for the exact role under `approval-app`. Assign only `employee` to `lab.itsupport.001` and only `approver` to `lab.finance.001`. Confirm the client name next to each role.
 4. Open **Clients → approval-app → Client scopes → approval-app-dedicated → Mappers**. Choose **Configure a new mapper** (or **Add mapper → By configuration**) and select **User Client Role**.
 5. Set **Name** to `Approval roles`, **Client ID** to `approval-app`, **Token Claim Name** to `lab_roles`, and **Claim JSON Type** to `String`. Leave the role prefix empty. Turn **Multivalued** and **Add to ID token** on. The app only reads the ID token, so the other token destinations can be off. Save.
 6. Under **Client scopes → Evaluate** for `approval-app`, select each user and inspect **Generated ID token**. Confirm that `lab_roles` is an array containing the assigned role. If the claim is missing, check the mapper settings. If role scope is restricted, open the dedicated scope's **Scope** tab and explicitly assign both `approval-app` roles there. Save only a written note of the claim names and roles.
@@ -77,8 +79,8 @@ $env:LAB_CLIENT_SECRET = [pscredential]::new('lab', (Read-Host 'Paste the approv
 ## 5. Run the three tests and collect evidence
 
 1. Keep the admin console in a regular window. Open a **new private browser session**, open Developer Tools → **Network**, and enable **Preserve log**. Visit the app root while signed out. Inspect the redirects and capture the Keycloak sign-in prompt. Crop the address bar and network details from evidence.
-2. Sign in as `lab.employee`. Confirm the displayed username. Click **Approve request**. In Network, select the `POST /approve` entry and record the status. Capture the on-page identity, denial, and pending status.
-3. Close **all** private windows to clear both app and Keycloak sessions. Open a new private session, visit the app again and sign in as `lab.approver`. Click the same button, record the POST status, and capture the identity and resulting request state.
+2. Sign in as `lab.itsupport.001`. Confirm the displayed username. Click **Approve request**. In Network, select the `POST /approve` entry and record the status. Capture the on-page identity, denial, and pending status.
+3. Close **all** private windows to clear both app and Keycloak sessions. Open a new private session, visit the app again and sign in as `lab.finance.001`. Click the same button, record the POST status, and capture the identity and resulting request state.
 4. To observe SSO session reuse with this one client, visit `http://127.0.0.1:5000/login` again in the same signed-in session. With a valid Keycloak session, expect to return to the app without entering credentials. Record what happened separately from the three required tests.
 
 | Case | Action | Expected | Actual / HTTP status | Evidence filename |

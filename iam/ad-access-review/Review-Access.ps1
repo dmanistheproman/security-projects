@@ -9,12 +9,11 @@ param(
 $ErrorActionPreference = 'Stop'
 $server = 'DC01.corp.example.test'
 $labOU = 'OU=IAM-Lab,DC=corp,DC=example,DC=test'
-$reviewOU = "OU=Access-Review,$labOU"
+$reviewOU = "OU=Employees,$labOU"
 $groups = @('GG-Finance', 'GG-IT-Support')
-$roleGroups = @{ Finance = 'GG-Finance'; 'IT Support' = 'GG-IT-Support'; 'Former contractor' = '' }
 $approved = @(Import-Csv -LiteralPath $ApprovedAccess)
 if ($approved.Count -eq 0) { throw 'The approved roster is empty.' }
-$required = 'SamAccountName', 'Role', 'ApprovedGroup', 'ContractEnd'
+$required = 'SamAccountName', 'Department', 'Lifecycle', 'ApprovedGroup', 'ContractEnd'
 foreach ($column in $required) {
     if ($column -notin $approved[0].PSObject.Properties.Name) { throw "Missing CSV column: $column" }
 }
@@ -22,9 +21,12 @@ $names = @($approved | ForEach-Object { $_.SamAccountName })
 if (@($names | Sort-Object -Unique).Count -ne $names.Count) { throw 'Duplicate account in the roster.' }
 if (Test-Path -LiteralPath $OutputDirectory) { throw 'Choose a new output directory for this run.' }
 
-$users = @(Get-ADUser -Filter * -Server $server -SearchBase $reviewOU -SearchScope OneLevel)
-if ($users.Count -ne $names.Count -or @($users | Where-Object { $_.SamAccountName -notin $names }).Count) {
-    throw 'The review OU and approved roster differ. Reconcile the account lists before issuing a report.'
+$users = @(Get-ADUser -Filter * -Server $server -SearchBase $reviewOU -SearchScope Subtree -Properties Department)
+$actualNames = @($users | ForEach-Object { $_.SamAccountName })
+$missing = @($names | Where-Object { $_ -notin $actualNames })
+$unexpected = @($actualNames | Where-Object { $_ -notin $names })
+if ($missing.Count -or $unexpected.Count) {
+    throw "Roster mismatch in Employees. Missing: [$($missing -join ', ')]. Unexpected: [$($unexpected -join ', ')]."
 }
 $members = @{}
 foreach ($group in $groups) {
@@ -34,21 +36,24 @@ foreach ($group in $groups) {
 
 $runTime = [datetime]::UtcNow.ToString('o')
 $report = foreach ($row in $approved) {
-    if (-not $roleGroups.ContainsKey($row.Role) -or $roleGroups[$row.Role] -ne $row.ApprovedGroup) {
-        throw "Check the approved role and group for $($row.SamAccountName)."
+    if (-not $row.Department -or $row.Lifecycle -notin 'Active','Staged','Contractor' -or
+        ($row.ApprovedGroup -and $row.ApprovedGroup -notin $groups) -or
+        ($row.Lifecycle -eq 'Staged' -and $row.ApprovedGroup) -or
+        (($row.Lifecycle -eq 'Contractor') -ne [bool]$row.ContractEnd)) {
+        throw "Invalid department, lifecycle, group or contract date in the roster for $($row.SamAccountName)."
     }
     $user = $users | Where-Object SamAccountName -eq $row.SamAccountName
-    $expectedEnabled = $true
+    $expectedEnabled = $row.Lifecycle -ne 'Staged'
     if ($row.ContractEnd) {
         $end = [datetime]::ParseExact($row.ContractEnd, 'yyyy-MM-dd', [cultureinfo]::InvariantCulture)
         $expectedEnabled = $ReviewDate.Date -le $end.Date
     }
-    if ($row.Role -eq 'Former contractor' -and $expectedEnabled) {
-        throw "The former contractor needs an end date before the review date."
+    $checks = [ordered]@{
+        Department = @($row.Department, $user.Department)
+        Enabled = @($expectedEnabled, $user.Enabled)
     }
-    $checks = [ordered]@{ Enabled = @($expectedEnabled, $user.Enabled) }
     foreach ($group in $groups) {
-        $checks[$group] = @(($row.ApprovedGroup -eq $group), ($user.DistinguishedName -in $members[$group]))
+        $checks[$group] = @(($expectedEnabled -and $row.ApprovedGroup -eq $group), ($user.DistinguishedName -in $members[$group]))
     }
     foreach ($check in $checks.Keys) {
         $expected, $actual = $checks[$check]
@@ -56,7 +61,7 @@ $report = foreach ($row in $approved) {
             ObservedUTC = $runTime
             ReviewDate = $ReviewDate.ToString('yyyy-MM-dd')
             Account = $row.SamAccountName
-            Role = $row.Role
+            Lifecycle = $row.Lifecycle
             Check = $check
             Expected = $expected
             Actual = $actual

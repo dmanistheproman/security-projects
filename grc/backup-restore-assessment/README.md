@@ -23,6 +23,8 @@ A successful backup job leaves an open question. Can the operator restore the fi
 
 ## 2. Create a small dataset
 
+Jia Ho (`lab.finance.001`) is the fictional Finance requester for a ledger restore. Record her logon in the sample so you can verify the restored ledger belongs to the same request. You perform the backup and restore on the host under your own account.
+
 Open one PowerShell window. Run the blocks in order in that same session. Each new run gets its own directory so that retests preserve prior evidence.
 
 ```powershell
@@ -37,7 +39,7 @@ New-Item -ItemType Directory -Path $source,$restored,$evidence | Out-Null
 New-Item -ItemType Directory -Path (Join-Path $source 'finance') | Out-Null
 'Mock restore test for BR-01' | Set-Content (Join-Path $source 'readme.txt')
 '{"department":"Finance","synthetic":true}' | Set-Content (Join-Path $source 'settings.json')
-'id,amount','DEMO-001,42' | Set-Content (Join-Path $source 'finance\ledger.csv')
+'id,requested_by,amount','DEMO-001,lab.finance.001,42' | Set-Content (Join-Path $source 'finance\ledger.csv')
 Get-ChildItem -LiteralPath $source -Recurse -File | Select-Object FullName,Length
 ```
 
@@ -128,7 +130,7 @@ $comparison | Select-Object RunId,SourceFiles,RestoredFiles,DifferenceRows,Resul
 ```
 
 1. Open `comparison.json` and inspect both manifests. A pass needs three source files, three restored files, and zero differences. A file-count match alone cannot establish integrity.
-2. Open `finance\ledger.csv` in the restored directory and read the synthetic row. Record this as a spot check alongside the full comparison.
+2. Open `finance\ledger.csv` in the restored directory and confirm `DEMO-001` lists `lab.finance.001` and an amount of `42`. Record this as a spot check alongside the full comparison.
 3. In File Explorer, open the path printed by the command below. Copy its four evidence files to a new `evidence/<run-id>/` directory inside this project. Keep the synthetic ZIP with your local run if you want to rerun the extraction. In the workpaper, record the run ID, times, archive hash, counts, conclusion, and links to those four files.
 
 ```powershell

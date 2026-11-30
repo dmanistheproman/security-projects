@@ -121,3 +121,15 @@ See [Microsoft's Windows security event reference](https://learn.microsoft.com/e
 - The domain controller's audit events show the administrative changes. The workstation checks show the effective file access and sign-in outcomes.
 
 The evidence covers one user, two shares, and a fresh sign-in after disablement. Existing sessions, previously issued tickets, and offline cached sign-ins were outside the test scope.
+
+## Optional practice with a generated employee
+
+Alex's results above document the completed run. To repeat the workflow, use **Aisha Ho** (`lab.itsupport.002`) in **IAM-Lab → Employees → IT Support**. She is one of the 22 staged employees in the [access-review roster](../ad-access-review/approved-access.csv). Keep this rehearsal outside the interval between the two access-review exports.
+
+| Stage | Action on DC01 | Check on CL01 |
+| --- | --- | --- |
+| Joiner | Confirm Aisha starts disabled with neither share group. Set a unique lab password, enable her and add `GG-IT-Support`. | Sign in as `CORP\lab.itsupport.002`. Open the IT Support file and check that Finance is denied. |
+| Mover | For the simulated transfer, change her Department attribute to `Finance`, remove `GG-IT-Support` and add `GG-Finance`. Keep her logon and OU for this rehearsal. | Sign out fully and sign back in. Open the Finance file and check that IT Support is denied. |
+| Leaver | Sign Aisha out of CL01, disable her account on DC01 and remove `GG-Finance`. | With DC01 reachable, try a fresh sign-in and record the actual outcome. |
+
+After recording the evidence, restore Aisha's Department attribute to `IT Support` and verify she is disabled with neither share group. This returns her to her approved staged state for the review. Save rehearsal evidence under a separate name from Alex's screenshots.
