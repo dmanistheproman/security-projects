@@ -8,7 +8,7 @@ I use this repository to document hands-on cybersecurity labs. Each write-up sho
 | --- | --- | --- |
 | [Active Directory Joiner, Mover, Leaver](iam/active-directory-jml/README.md) | Completed | Department access through AD security groups, removal of old access after an internal transfer, and blocking a fresh sign-in after offboarding |
 | [Active Directory Access Review and Remediation](iam/ad-access-review/README.md) | Completed | Reviewed 25 employees across five departments. The retest confirmed both findings were resolved across 100 checks. |
-| [Keycloak SSO and Role-Based Access](iam/keycloak-sso-rbac/README.md) | Planned · Wed–Thu · 4–6 hr | Connect one app with OpenID Connect and test server-side approval for two user roles |
+| [Keycloak SSO and Role-Based Access](iam/keycloak-sso-rbac/README.md) | Completed | Verified Keycloak session reuse and server-side approval controls for employee and approver roles |
 | [Backup and Restore Control Assessment](grc/backup-restore-assessment/README.md) | Planned · Fri · 3–4 hr | Assess the control design and verify one sample restore against a file manifest |
 
 For the week of **30 November–4 December 2026**, the access review and restore assessment take priority if time is tight.

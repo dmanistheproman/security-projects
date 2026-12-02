@@ -1,6 +1,6 @@
 # Keycloak SSO and role-based access
 
-**Wed–Thu · 4–6 hours · Technical IAM · Planned**
+**Technical IAM | Completed 2 December 2026**
 
 Connect one local approval app to Keycloak using OpenID Connect (OIDC). Both users can see and submit the same approval form. The Flask backend decides who may approve mock request `AR-001`. Each new application session starts with its own pending request.
 
@@ -83,16 +83,23 @@ $env:LAB_CLIENT_SECRET = [pscredential]::new('lab', (Read-Host 'Paste the approv
 3. Close **all** private windows to clear both app and Keycloak sessions. Open a new private session, visit the app again and sign in as `lab.finance.001`. Click the same button, record the POST status, and capture the identity and resulting request state.
 4. To observe SSO session reuse with this one client, visit `http://127.0.0.1:5000/login` again in the same signed-in session. With a valid Keycloak session, expect to return to the app without entering credentials. Record what happened separately from the three required tests.
 
-| Case | Action | Expected | Actual / HTTP status | Evidence filename |
-| --- | --- | --- | --- | --- |
-| Signed out | Open app root in a fresh browser session | Redirect to Keycloak sign-in | | |
-| Employee | Submit approval form | 403, request stays pending | | |
-| Approver | Submit approval form | 200, request becomes approved | | |
+| Test | Observed result | Evidence |
+| --- | --- | --- |
+| Open the app while signed out | The browser displayed the sign-in form for the `iam-lab` realm. | [Keycloak sign-in](Screenshots/01-sign-in-redirect.png,.png) |
+| Ryan Goh, employee | `POST /approve` returned **403**. The app displayed **Approval denied** and AR-001 stayed **Pending**. | [Ryan's approval attempt](Screenshots/02-employee-denied.png) |
+| Jia Ho, approver | `POST /approve` returned **200**. The app displayed **Approval recorded** and AR-001 became **Approved**. | [Jia's approval](Screenshots/03-approver-approved.png) |
+| Reopen `/login` as Jia | The browser returned directly to the app as `lab.finance.001` without a password prompt. This demonstrated reuse of the Keycloak session with the same client. | [Jia signed back in](Screenshots/ReturnJia.png) |
 
 **If a test differs:** An invalid redirect URI usually means the scheme, hostname, port, or path differs from the client registration. For `invalid_client`, recheck the client secret. If both users receive 403, inspect `lab_roles` in **Evaluate** and start a fresh private session after correcting the mapping. A 400 after leaving the form open can indicate an expired session or CSRF token. Sign in again and repeat the request.
 
-## 6. Finish the portfolio entry
+## 6. What the lab demonstrated
 
-Save three sanitised screenshots in an `evidence` folder beside this guide. Fill in the actual results and link the screenshots in the table. Record the Keycloak version and the installed Python package versions from `& $python -m pip show Authlib Flask Flask-WTF requests`. In two sentences, explain how Keycloak established identity and which backend check decided the approval. Stop the app with **Ctrl+C**, then run `docker stop iam-keycloak`.
+Keycloak established each user's identity and supplied the assigned client role in the ID token's `lab_roles` claim. Both users saw the approval button, but the Flask backend required the `approver` role on `POST /approve` before it changed AR-001 to **Approved**.
+
+On Jia's return from `/login`, the app showed **Pending** again because the callback starts a fresh mock request in the Flask session. Keycloak could still recognise Jia from its own active session.
+
+The lab configuration specifies Keycloak 26.8.2. The local Python environment used Authlib 1.9.10, Flask 3.1.3, Flask-WTF 1.3.0 and requests 2.34.2.
+
+To stop the lab, press **Ctrl+C** in the Flask terminal and run `docker stop iam-keycloak`.
 
 [Keycloak Docker quickstart](https://www.keycloak.org/getting-started/getting-started-docker) · [Keycloak protocol mappers](https://www.keycloak.org/admin-api/protocol-mappers) · [Authlib web clients](https://docs.authlib.org/en/latest/oauth2/client/web/) · [Flask-WTF form protection](https://flask-wtf.readthedocs.io/en/1.2.x/csrf/)
