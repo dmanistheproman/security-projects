@@ -1,0 +1,12 @@
+{
+    "RunId":  "restore-control-b7fcb35a55894ce0bb1b69904047111f",
+    "RestoreStartUTC":  "2026-12-06T18:10:56.3402229Z",
+    "RestoreEndUTC":  "2026-12-06T18:10:56.4584251Z",
+    "SourceFiles":  3,
+    "RestoredFiles":  3,
+    "DifferenceRows":  0,
+    "Differences":  [
+
+                    ],
+    "Result":  "Pass"
+}

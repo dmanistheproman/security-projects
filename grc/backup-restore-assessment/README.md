@@ -1,8 +1,26 @@
 # Backup and restore control assessment
 
-**Fri · 3–4 hours · GRC · Planned**
+**Completed 7 December 2026 · GRC**
 
-A successful backup job leaves an open question. Can the operator restore the files people need? Act as the control owner, then as the tester. Write a design conclusion before the run and a separate conclusion about the one restore you actually observe.
+**Result: Pass for the sampled restore.** I restored three synthetic files from one local ZIP backup. All three matched their original paths, sizes and SHA-256 hashes. I also opened the recovered Finance ledger and confirmed the transaction the requester needed. [Findings summary](findings-summary.md)
+
+## Risk and control design
+
+Finance could receive a ledger with the expected filename and size but a changed transaction amount. I assessed whether control BR-01 would detect that error. The operator records each file’s path and hash before backup, restores the archive to an empty folder and compares the two inventories. The paths reveal missing or extra files, and the hashes reveal changed contents. I judged the design adequate for this file-level restore. The lab service owner is responsible for tracking any exception through correction and retest. [Control BR-01](control.md)
+
+## What I tested
+
+| Test | Observed result | Evidence |
+| --- | --- | --- |
+| Identify the backup | The ZIP’s SHA-256 hash matched the value recorded when the backup finished. | [Backup job](evidence/restore-control-b7fcb35a55894ce0bb1b69904047111f/backup-job.csv) |
+| Recover the files | PowerShell extracted the ZIP into an empty folder. The restored inventory contained the Finance ledger, readme and settings file. | [Restored inventory](evidence/restore-control-b7fcb35a55894ce0bb1b69904047111f/restored-manifest.csv) |
+| Compare the full inventory | All three paths, sizes and hashes matched the pre-backup inventory. The comparison returned zero differences. | [Source inventory](evidence/restore-control-b7fcb35a55894ce0bb1b69904047111f/source-manifest.csv) · [Comparison result](evidence/restore-control-b7fcb35a55894ce0bb1b69904047111f/comparison.json) |
+| Check the requested record | I opened the restored ledger and confirmed transaction `DEMO-001`, requester `lab.finance.001` and amount `42`. | [Recorded spot check](workpaper.md) |
+
+This test covered one archive on one Windows host. Assessing monthly performance would require evidence from additional runs. Assessing recovery after loss of the host would require a restore on another machine. [Test workpaper](workpaper.md)
+
+<details>
+<summary>PowerShell walkthrough for repeating the assessment</summary>
 
 ## 1. Set the assessment scope
 
@@ -151,3 +169,5 @@ Create `findings-summary.md` alongside the workpaper. Use these prompts to write
 | Assurance boundary | Limit the conclusion to this restore of three synthetic files on one host. Monthly operation, site recovery, and resilience to disk loss require separate evidence. |
 
 The portfolio entry is complete when the one-page control, workpaper, four evidence files, and summary agree on the criteria and the observed result. The assessment approach adapts NIST's guidance on examining control design and testing operation. [NIST SP 800-53A Rev. 5](https://csrc.nist.gov/pubs/sp/800/53/a/r5/final) · [Microsoft Get-FileHash reference](https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.utility/get-filehash)
+
+</details>
